@@ -1,43 +1,94 @@
 # Ollee Maps
 
-Porta le indicazioni di Google Maps sul quadrante Forge `navmaps` di un Ollee Watch.
+Google Maps turn-by-turn navigation on an Ollee Watch, using Ollee Forge.
 
-L'app legge la notifica di navigazione che Google Maps tiene in corso, ne ricava
-la prossima manovra e la scrive sul servizio BLE di Forge dell'orologio.
+    Google Maps notification  ->  Android app  ->  BLE  ->  navmaps watch face
 
-    telefono: notifica Maps -> app -> BLE -> orologio: quadrante navmaps
+Two parts:
 
-## Il protocollo
+- **`watch/navmaps.js`** — the Forge watch face. Shows the next manoeuvre and
+  the distance to it, and warns you before the turn.
+- **`app/`** — a small Android companion. It reads the ongoing Google Maps
+  navigation notification and writes the manoeuvre to the watch's Forge BLE
+  service. No network permission: nothing leaves the phone except over
+  Bluetooth, to your watch.
 
-Messaggi di testo, al massimo 20 byte per scrittura, sulla caratteristica
-`C6FB0002-A37D-40AC-89BE-887D25E1F5B3` del servizio
-`C6FB0001-A37D-40AC-89BE-887D25E1F5B3`.
+Tested on a Casio F-91W with an Ollee Watch one, firmware from the Q4 2026
+update, Forge Beta 2.
 
-    N<simbolo>|<metri>|<minuti>     esempio: NL|250|12
-    X                               navigazione finita
+## Reading the face
 
-Simboli: `L` sinistra, `R` destra, `S` dritto, `U` inversione,
-`E` uscita o rotatoria, `A` arrivato, `?` non riconosciuta.
-Un campo a `-1` significa sconosciuto.
+    R  250     turn right in 250 m
+    R 1200     turn right in 1200 m
+    R 12-5     turn right in 12.5 km (PM lights up for kilometres)
 
-## Installazione
+`L` left, `R` right, `S` straight on, `U` u-turn, `E` exit or roundabout,
+`A` arrived, `?` not recognised.
 
-1. Scarica l'APK dall'ultima esecuzione di "Compila APK" nella scheda Actions.
-2. Installalo sul telefono (Android chiederà di autorizzare l'installazione
-   da questa fonte: è normale per un'app non passata dal Play Store).
-3. Apri l'app e segui i tre pulsanti in ordine: autorizza la lettura delle
-   notifiche, scegli l'orologio fra i dispositivi accoppiati, manda la prova.
+The two day digits show the minutes left to the destination, up to 39 — the
+first digit in that position does not carry all seven segments. `HR` means
+navigating, `LAP` means the manoeuvre is close.
 
-## Perché c'è un diario
+A dash stands in for the decimal point: `.` and `,` are almost invisible in
+the digit positions on this display.
 
-Google Maps scrive quella notifica per un essere umano, nella lingua del
-telefono, e cambia il testo fra una versione e l'altra. L'app mostra sempre il
-testo grezzo che ha ricevuto accanto a quello che ha capito, così quando una
-frase non viene interpretata si vede esattamente cosa correggere in
-`NavParser.kt`.
+## The warnings
 
-## Da sapere
+Timed, not fixed in distance. The face derives your speed from how fast the
+distance falls between updates, so a warning lands the same number of seconds
+before a turn whatever your speed.
 
-Il Bluetooth dell'Ollee Watch si spegne da solo dopo ogni sessione con l'app
-ufficiale. Perché il ponte funzioni durante un viaggio va lasciato sempre
-acceso dalle impostazioni dell'orologio, al prezzo di un po' di batteria.
+| When | What |
+| --- | --- |
+| ~30 s ahead | two beeps |
+| ~9 s ahead | three seconds of beeping, backlight flashing |
+| arrival | four beeps and a flash |
+
+At motorway speed a fixed 100 m alert leaves under three seconds to react,
+which is why the timing is derived rather than fixed. The backlight flash is
+there for riding, where the beep is lost to wind and engine noise. Both run
+while another face is on screen. Any button silences an alert.
+
+With no speed worked out yet, the warnings fall back to 500 m and 100 m.
+
+## The protocol
+
+Plain text, 20 bytes per write, to the Forge BLE service:
+
+| | UUID |
+| --- | --- |
+| Service | `C6FB0001-A37D-40AC-89BE-887D25E1F5B3` |
+| RX (phone writes) | `C6FB0002-A37D-40AC-89BE-887D25E1F5B3` |
+
+    N<sym>|<metres>|<minutes>     e.g.  NR|250|12
+    X                             navigation ended
+
+A field that is `-1`, missing or unreadable leaves the current value alone.
+The face is useful on its own: anything that can write to that characteristic
+can drive it, including nRF Connect by hand.
+
+## Installing
+
+The watch face: download `watch/navmaps.js` and load it in the Ollee Watch
+app under Settings > Forge Apps > Load from file, then send it to a slot.
+
+The Android app: take the APK from the latest release, or build it yourself
+with `gradle assembleDebug`. GitHub Actions builds it on every push.
+
+After installing, open the app and work down the buttons: allow notification
+access, choose the watch, send a test. The app has a "How it works" screen
+with the full set-up, including the Android restricted-settings block that
+stops sideloaded apps from being granted notification access.
+
+## Known limitations
+
+- Google Maps writes its notification for a human, in the phone's language,
+  and the wording changes between versions. `NavParser.kt` matches Italian
+  and English phrasing. The app's diary always shows the raw notification
+  text beside what it made of it, so unrecognised wording is easy to spot
+  and easy to add.
+- The Forge API cannot wake the display, so when the watch is resting you
+  get the sound and the light, and read the distance after a button press.
+- Android only: iOS does not let an app read another app's notifications.
+
+MIT licensed. Not affiliated with Ollee Watch or Google.
