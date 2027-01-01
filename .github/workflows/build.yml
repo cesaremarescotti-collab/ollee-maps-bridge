@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,9 +28,21 @@ jobs:
       - name: Compila
         run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Carica l'APK
+      - name: Carica l'APK come artefatto
         uses: actions/upload-artifact@v4
         with:
           name: ollee-maps-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # Una release serve l'APK come file singolo, scaricabile con un tocco
+      # dal telefono. L'artefatto qui sopra arriva invece dentro uno zip.
+      - name: Pubblica l'APK scaricabile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk ollee-maps.apk
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima ollee-maps.apk \
+            --title "Ollee Maps - ultima compilazione" \
+            --notes "APK costruito dal commit ${GITHUB_SHA:0:7}. Scarica ollee-maps.apk qui sotto e installalo sul telefono."
