@@ -40,9 +40,13 @@ before a turn whatever your speed.
 
 | When | What |
 | --- | --- |
+| a new manoeuvre appears | one beep |
 | ~30 s ahead | two beeps |
 | ~9 s ahead | three seconds of beeping, backlight flashing |
 | arrival | four beeps and a flash |
+
+On foot that works out at roughly 40 m and 12 m, on a bike 150 m and 45 m,
+in town 400 m and 125 m, on a motorway about 1 km and 325 m.
 
 At motorway speed a fixed 100 m alert leaves under three seconds to react,
 which is why the timing is derived rather than fixed. The backlight flash is

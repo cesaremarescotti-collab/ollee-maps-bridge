@@ -9,33 +9,29 @@
 // sym: L left, R right, S straight, U u-turn, E exit/roundabout, A arrived,
 // ? unknown. A field of -1, missing or unreadable, means unknown.
 //
-// Display
-//   main   <sym> <distance>, e.g. ' R  250' or ' R 1200'
-//   day    minutes to destination when 0-39 (the first day digit can't
-//          render every character, so larger numbers are left off)
-//   PM     distance in km rather than metres: only from 10 km up
-//   HR     navigating
-//   LAP    manoeuvre close
+// Display: main is <sym> <distance>, e.g. ' R  250' or ' R 1200'. The day
+// digits hold the minutes to destination when 0-39 (the first one can't
+// render every character). PM means km rather than metres, from 10 km up;
+// HR means navigating; LAP means the manoeuvre is close.
 //
 // Warnings are timed, not fixed in distance: the face works out the speed
-// from how fast the distance falls, so the same warning is 1 km ahead on a
-// motorway and 150 m in town. Without a speed yet, 500 m and 100 m.
+// from how fast the distance falls, so they land the same number of seconds
+// before a turn at any pace. Without a speed yet, 500 m and 100 m.
+//   new turn  one beep
 //   early     ~30 s ahead, two beeps
 //   imminent  ~9 s ahead, three seconds of beeping and a flashing backlight,
-//             which carries through wind and engine noise on a scooter.
-//             Runs while another face is on screen too.
+//             for riding, where the beep is lost to the wind. Runs while
+//             another face is on screen too.
 //   arrival   four beeps and a flash
 // Any button silences an alert.
 //
-// Buttons
-//   A       minutes to destination for 5 s (symbol 't')
-//   A held  digit sweep 0-9 in every position, to check the segments
-//   L       clear the display
+// Buttons: A shows the minutes to destination for 5 s (symbol 't'), A held
+// sweeps the digits 0-9 through every position to check the segments, and
+// L clears the display.
 
 const subscribe = E_A_SHORT + E_A_LONG + E_L_SHORT + E_BLE_RX + E_CLOCK_MINUTE;
 
-// No decimal point on a segment display, and '.' and ',' render almost
-// invisibly, so '-' separates the tenths in '12-5'.
+// '.' and ',' render almost invisibly here, so '-' separates the tenths.
 var SEP = '-';
 
 var navOn = false;
@@ -69,8 +65,7 @@ function enter() {
 }
 
 function exit() {
-  // Leaving the screen cancels the timers, so their callbacks never run:
-  // reset here what they would have reset.
+  // Leaving the screen cancels the timers: reset what they would have.
   viewTimer = -1;
   beepsLeft = 0;
   ledLeft = 0;
@@ -84,16 +79,17 @@ function pad(v, n) {
   return s;
 }
 
+// The floors are low on purpose: on foot, 30 seconds ahead is about 40 m.
 function earlyAt() {
   if (speed <= 0) return 500;
   var d = speed * 30;
-  return d < 200 ? 200 : (d > 1500 ? 1500 : d);
+  return d < 40 ? 40 : (d > 1500 ? 1500 : d);
 }
 
 function lateAt() {
   if (speed <= 0) return 100;
   var d = speed * 9;
-  return d < 70 ? 70 : (d > 400 ? 400 : d);
+  return d < 15 ? 15 : (d > 400 ? 400 : d);
 }
 
 // Metres to 9999, then km with PM lit: '12-5' while a tenth fits.
@@ -129,9 +125,9 @@ function draw() {
 
 // Sound and light -----------------------------------------------------------
 
-// These run whether or not the face is on screen, so the imminent warning
-// reaches you on the clock face too. Whether a timer created from a
-// background handler fires is undocumented, hence the safety net below.
+// These run on or off screen, so the imminent warning reaches you on the
+// clock face. Whether a timer set from a background handler fires is
+// undocumented, hence the safety net below.
 function ring(times) {
   beepsLeft = times;
   ringTick();
@@ -168,8 +164,8 @@ function silence() {
   Ollee.led_off();
 }
 
-// If a flash is still counted as running well after it should have ended,
-// its timer never fired. Switch the light off by hand.
+// Still counted as running long after it should have ended: the timer never
+// fired. Switch the light off by hand.
 function sweepStuckFlash(now) {
   if (ledLeft > 0 && flashAt > 0 && now - flashAt > 5000) silence();
 }
@@ -198,8 +194,7 @@ function ble_rx(data) {
   var now = new Date().getTime();
   sweepStuckFlash(now);
 
-  // Speed from how much the distance fell. Jumps and long gaps are ignored;
-  // smoothed, so one odd reading can't move the warnings.
+  // Speed from how much the distance fell; jumps and long gaps ignored.
   if (!fresh && nd >= 0 && prevDist > nd) {
     var secs = (now - prevAt) / 1000;
     if (secs >= 1 && secs <= 60) {
@@ -233,11 +228,15 @@ function ble_rx(data) {
     warned = 2;
     ring(12);   // 12 beeps 250 ms apart: three seconds
     flash(7);
+  } else if (fresh) {
+    // Announce it. If a speed is known and the turn already sits inside the
+    // early window, count that warning as spent: this beep just did its job.
+    // With no speed yet the fallback window is too wide to judge that.
+    if (nd >= 0 && speed > 0 && nd <= earlyAt()) warned = 1;
+    ring(1);
   } else if (nd >= 0 && warned < 1 && nd <= earlyAt()) {
     warned = 1;
     ring(2);
-  } else if (fresh) {
-    ring(1);
   }
 
   draw();
