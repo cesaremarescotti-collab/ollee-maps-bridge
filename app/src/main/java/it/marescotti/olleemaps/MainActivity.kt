@@ -38,6 +38,9 @@ class MainActivity : AppCompatActivity() {
 
         askBluetoothPermission()
 
+        findViewById<Button>(R.id.btnHelp).setOnClickListener {
+            startActivity(Intent(this, HelpActivity::class.java))
+        }
         findViewById<Button>(R.id.btnNotifAccess).setOnClickListener {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
