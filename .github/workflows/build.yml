@@ -45,6 +45,33 @@ jobs:
           NAME="ollee-maps-v$VER.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$NAME"
           gh release delete ultima --yes --cleanup-tag || true
+          cat > notes.md <<NOTES
+          Google Maps turn-by-turn on an Ollee Watch. Download **$NAME** below.
+
+          You also need the watch face: \`watch/navmaps.js\` in this repository,
+          loaded in the Ollee Watch app under **Settings > Forge Apps > Load from
+          file**.
+
+          ### Installing the app
+
+          This is a debug build, signed with a debug key and installed outside any
+          store, so Android will push back twice:
+
+          - **Play Protect** blocks it, because the app asks to read notifications.
+            Either take "Install anyway" from the dialog's details, or turn off
+            *Scan apps with Play Protect* in the Play Store for a minute, install,
+            and turn it straight back on.
+          - **Notification access is greyed out**, marked as a restricted setting.
+            Open the app's info screen (long-press the icon, then the (i)), tap the
+            three dots, and choose **Allow restricted settings**. This has to be
+            redone after every update.
+
+          Once installed, open the app and work down the buttons. The **How it
+          works** screen has the full set-up and explains how to read the face.
+
+          Built from ${GITHUB_SHA:0:7}.
+          NOTES
+          sed -i 's/^          //' notes.md
           gh release create ultima "$NAME" \
-            --title "Ollee Maps versione $VER" \
-            --notes "Scarica $NAME qui sotto e installalo. Ad app aperta, in cima alla schermata deve comparire 'Versione $VER': se leggi un numero diverso, l'installazione non ha sostituito la versione precedente. Commit ${GITHUB_SHA:0:7}."
+            --title "Ollee Maps $VER" \
+            --notes-file notes.md
