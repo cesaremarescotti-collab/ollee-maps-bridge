@@ -47,6 +47,14 @@ class MainActivity : AppCompatActivity() {
             watchLink().send("NL|250|12")
             refresh()
         }
+        findViewById<Button>(R.id.btnAlarm).setOnClickListener {
+            // X first, so the watch treats this as a brand new manoeuvre and
+            // the alert fires again however many times it is pressed.
+            Diary.add(this, "prova allarme")
+            watchLink().send("X")
+            watchLink().send("NR|50|1")
+            refresh()
+        }
         findViewById<Button>(R.id.btnClearWatch).setOnClickListener {
             watchLink().send("X")
             refresh()

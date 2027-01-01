@@ -37,6 +37,12 @@
             android:text="3. Manda una prova all'orologio" />
 
         <Button
+            android:id="@+id/btnAlarm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Prova l'allarme di svolta vicina" />
+
+        <Button
             android:id="@+id/btnClearWatch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
