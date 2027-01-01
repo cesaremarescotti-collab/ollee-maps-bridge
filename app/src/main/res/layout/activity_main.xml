@@ -22,37 +22,37 @@
             android:id="@+id/btnHelp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Come funziona" />
+            android:text="@string/btn_help" />
 
         <Button
             android:id="@+id/btnNotifAccess"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="1. Autorizza lettura notifiche" />
+            android:text="@string/btn_notif" />
 
         <Button
             android:id="@+id/btnPickWatch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="2. Scegli l'orologio" />
+            android:text="@string/btn_pick" />
 
         <Button
             android:id="@+id/btnTest"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="3. Manda una prova all'orologio" />
+            android:text="@string/btn_test" />
 
         <Button
             android:id="@+id/btnAlarm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Prova l'allarme di svolta vicina" />
+            android:text="@string/btn_alarm" />
 
         <Button
             android:id="@+id/btnClearWatch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Manda fine navigazione (X)" />
+            android:text="@string/btn_clear" />
 
         <TextView
             android:layout_width="match_parent"
@@ -60,7 +60,7 @@
             android:paddingTop="20dp"
             android:paddingBottom="4dp"
             android:textStyle="bold"
-            android:text="Diario" />
+            android:text="@string/diary" />
 
         <TextView
             android:id="@+id/log"

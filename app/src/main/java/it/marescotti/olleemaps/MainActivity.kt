@@ -115,16 +115,16 @@ class MainActivity : AppCompatActivity() {
         val adapter = manager?.adapter
         if (adapter == null || !adapter.isEnabled) {
             AlertDialog.Builder(this)
-                .setMessage("Accendi il Bluetooth del telefono, poi riprova.")
-                .setPositiveButton("Va bene", null)
+                .setMessage(R.string.bt_off)
+                .setPositiveButton(R.string.ok, null)
                 .show()
             return
         }
         val scanner = adapter.bluetoothLeScanner
         if (scanner == null) {
             AlertDialog.Builder(this)
-                .setMessage("Questo telefono non sa fare scansioni Bluetooth LE.")
-                .setPositiveButton("Va bene", null)
+                .setMessage(R.string.no_le)
+                .setPositiveButton(R.string.ok, null)
                 .show()
             return
         }
@@ -133,7 +133,7 @@ class MainActivity : AppCompatActivity() {
         val labels = ArrayList<String>()
         for (d in adapter.bondedDevices) {
             macs.add(d.address)
-            labels.add((d.name ?: "senza nome") + "\n" + d.address + "   accoppiato")
+            labels.add((d.name ?: "?") + "\n" + d.address + "   " + getString(R.string.paired))
         }
 
         val listAdapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, labels)
@@ -166,7 +166,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Quale è l'orologio?")
+            .setTitle(R.string.pick_title)
             .setAdapter(listAdapter) { _, which ->
                 stopScan()
                 val mac = macs[which]
@@ -175,7 +175,7 @@ class MainActivity : AppCompatActivity() {
                 link = null
                 refresh()
             }
-            .setNegativeButton("Annulla") { _, _ -> stopScan() }
+            .setNegativeButton(R.string.cancel) { _, _ -> stopScan() }
             .setOnDismissListener { stopScan() }
             .create()
         dialog.show()
@@ -184,14 +184,13 @@ class MainActivity : AppCompatActivity() {
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
         scanner.startScan(null, settings, callback)
-        dialog.setTitle("Cerco… tieni l'orologio vicino")
+        dialog.setTitle(R.string.pick_scanning)
         // 20 s is long enough to catch a watch that advertises slowly.
         Handler(Looper.getMainLooper()).postDelayed({
             stopScan()
             if (dialog.isShowing) {
                 dialog.setTitle(
-                    if (labels.isEmpty()) "Nessun dispositivo trovato"
-                    else "Quale è l'orologio?"
+                    if (labels.isEmpty()) R.string.pick_none else R.string.pick_title
                 )
             }
         }, 20_000)
@@ -204,10 +203,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
-        val notif = if (notificationAccessGranted()) "attiva" else "DA AUTORIZZARE"
-        val mac = WatchLink.savedMac(this) ?: "nessuno"
-        status.text = "Versione ${version()}\nLettura notifiche: $notif\nOrologio: $mac\n\n" +
-            "Tieni premuto il diario per svuotarlo."
-        log.text = Diary.read(this).ifBlank { "(vuoto)" }
+        val notif = getString(if (notificationAccessGranted()) R.string.st_on else R.string.st_off)
+        val mac = WatchLink.savedMac(this) ?: getString(R.string.st_none)
+        status.text = getString(R.string.status, version(), notif, mac)
+        log.text = Diary.read(this).ifBlank { getString(R.string.empty) }
     }
 }
