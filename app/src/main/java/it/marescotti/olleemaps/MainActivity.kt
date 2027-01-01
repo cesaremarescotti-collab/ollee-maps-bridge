@@ -186,10 +186,16 @@ class MainActivity : AppCompatActivity() {
         }, 20_000)
     }
 
+    private fun version(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+    } catch (e: Exception) {
+        "?"
+    }
+
     private fun refresh() {
         val notif = if (notificationAccessGranted()) "attiva" else "DA AUTORIZZARE"
         val mac = WatchLink.savedMac(this) ?: "nessuno"
-        status.text = "Lettura notifiche: $notif\nOrologio: $mac\n\n" +
+        status.text = "Versione ${version()}\nLettura notifiche: $notif\nOrologio: $mac\n\n" +
             "Tieni premuto il diario per svuotarlo."
         log.text = Diary.read(this).ifBlank { "(vuoto)" }
     }

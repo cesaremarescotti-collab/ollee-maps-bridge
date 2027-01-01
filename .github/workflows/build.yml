@@ -41,8 +41,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk ollee-maps.apk
+          VER=$(grep -o 'versionName "[^"]*"' app/build.gradle | cut -d'"' -f2)
+          NAME="ollee-maps-v$VER.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$NAME"
           gh release delete ultima --yes --cleanup-tag || true
-          gh release create ultima ollee-maps.apk \
-            --title "Ollee Maps - ultima compilazione" \
-            --notes "APK costruito dal commit ${GITHUB_SHA:0:7}. Scarica ollee-maps.apk qui sotto e installalo sul telefono."
+          gh release create ultima "$NAME" \
+            --title "Ollee Maps versione $VER" \
+            --notes "Scarica $NAME qui sotto e installalo. Ad app aperta, in cima alla schermata deve comparire 'Versione $VER': se leggi un numero diverso, l'installazione non ha sostituito la versione precedente. Commit ${GITHUB_SHA:0:7}."
